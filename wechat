@@ -1,0 +1,42 @@
+import pyautogui
+import pyperclip
+import time
+
+# ========== 替换成你自己屏幕捕捉到的坐标 ==========
+SEARCH_X, SEARCH_Y = 292, 248      # 微信顶部搜索框坐标
+USER_X, USER_Y = 336, 375         # 搜索结果联系人坐标
+INPUT_X, INPUT_Y = 1399, 1043       # 右侧聊天输入框坐标
+SEND_X, SEND_Y = 880, 820         # 发送按钮坐标
+SEARCH_NAME = "依行"
+SEND_MSG = "自动化测试消息，请忽略"
+DELAY = 1
+
+def input_chinese(text):
+    pyperclip.copy(text)
+    pyautogui.hotkey("ctrl", "v")
+    time.sleep(DELAY)
+
+def click_pos(x, y):
+    pyautogui.moveTo(x, y, duration=0.2)
+    pyautogui.click()
+    time.sleep(DELAY)
+
+def run():
+    print("3秒后执行，请打开微信主界面")
+    time.sleep(3)
+    # 点搜索框
+    click_pos(SEARCH_X, SEARCH_Y)
+    input_chinese(SEARCH_NAME)
+    time.sleep(DELAY*2)
+    # 点联系人
+    click_pos(USER_X, USER_Y)
+    time.sleep(DELAY*2)
+    # 激活输入框发消息
+    click_pos(INPUT_X, INPUT_Y)
+    input_chinese(SEND_MSG)
+    # 点发送
+    click_pos(SEND_X, SEND_Y)
+    print("发送完毕")
+
+if __name__ == "__main__":
+    run()

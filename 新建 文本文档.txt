@@ -1,0 +1,146 @@
+Python 模拟微信搜索联系人、发消息完整代码
+依赖库安装
+bash
+运行
+pip install pyautogui pyperclip
+完整代码（带详细注释）
+原理说明
+pyautogui：控制鼠标移动、点击、键盘输入
+pyperclip：解决中文输入问题（pyautogui 直接输中文乱码）
+核心流程：定位微信搜索框 → 输入姓名 → 点击联系人 → 右侧聊天框输入内容 → 点击发送
+注意：需要手动截图保存微信搜索框、联系人、发送按钮的截图，放到同目录，代码里图片名自行修改；也可以改用坐标模式（下文附带坐标方案）
+python
+运行
+import pyautogui
+import pyperclip
+import time
+
+# ===================== 配置区（自行修改） =====================
+# 图片文件名：你提前截好的按钮截图，放在代码同文件夹
+IMG_SEARCH_BOX = "wechat_search.png"    # 微信顶部搜索框截图
+IMG_TARGET_USER = "user_name.png"      # 搜索出来的目标联系人条目截图
+IMG_SEND_BTN = "send_btn.png"          # 聊天框发送按钮截图
+# 需要搜索的联系人姓名
+SEARCH_NAME = "张三"
+# 要发送的消息内容
+SEND_MSG = "你好，这是自动发送的测试消息"
+# 操作间隔（秒，防止操作过快识别失败）
+DELAY = 1.2
+# ==========================================================
+
+def input_chinese(text: str):
+    """解决pyautogui无法输入中文，借助剪贴板粘贴"""
+    pyperclip.copy(text)
+    pyautogui.hotkey("ctrl", "v")
+    time.sleep(DELAY)
+
+def find_and_click(img_path, confidence=0.8):
+    """查找图片并点击，找不到会抛出提示"""
+    try:
+        # 定位图片中心坐标
+        pos = pyautogui.locateCenterOnScreen(img_path, confidence=confidence)
+        if pos:
+            pyautogui.moveTo(pos, duration=0.3)
+            pyautogui.click()
+            time.sleep(DELAY)
+            return True
+        else:
+            print(f"未找到画面：{img_path}")
+            return False
+    except Exception as e:
+        print(f"识别图片出错：{e}")
+        return False
+
+def wechat_auto_send():
+    print("3秒后开始操作，请切换到微信窗口！")
+    time.sleep(3)
+
+    # 1. 点击顶部搜索框
+    print("正在点击搜索框...")
+    find_and_click(IMG_SEARCH_BOX)
+
+    # 2. 输入联系人姓名搜索
+    print(f"搜索联系人：{SEARCH_NAME}")
+    input_chinese(SEARCH_NAME)
+    time.sleep(DELAY * 2)
+
+    # 3. 点击搜索结果里的目标联系人
+    print("点击目标联系人...")
+    find_and_click(IMG_TARGET_USER)
+    time.sleep(DELAY * 2)
+
+    # 4. 自动切换到聊天输入框，粘贴消息
+    print("输入待发送消息...")
+    pyautogui.click()  # 点击聊天输入区域激活
+    input_chinese(SEND_MSG)
+
+    # 5. 点击发送按钮
+    print("点击发送...")
+    find_and_click(IMG_SEND_BTN)
+    print("消息发送完成！")
+
+if __name__ == "__main__":
+    wechat_auto_send()
+方案二：固定坐标模式（不用截图，更简单）
+如果你不想截图，直接获取屏幕坐标，适合固定分辨率电脑：
+运行下面代码获取鼠标实时坐标，移动鼠标到对应位置记录 xy
+python
+运行
+import pyautogui
+import time
+while True:
+    x, y = pyautogui.position()
+    print(f"鼠标坐标 X:{x}, Y:{y}")
+    time.sleep(1)
+坐标版完整自动化代码
+python
+运行
+import pyautogui
+import pyperclip
+import time
+
+# ========== 替换成你自己屏幕捕捉到的坐标 ==========
+SEARCH_X, SEARCH_Y = 320, 45      # 微信顶部搜索框坐标
+USER_X, USER_Y = 300, 180          # 搜索结果联系人坐标
+INPUT_X, INPUT_Y = 600, 820       # 右侧聊天输入框坐标
+SEND_X, SEND_Y = 880, 820         # 发送按钮坐标
+SEARCH_NAME = "张三"
+SEND_MSG = "自动化测试消息"
+DELAY = 1
+
+def input_chinese(text):
+    pyperclip.copy(text)
+    pyautogui.hotkey("ctrl", "v")
+    time.sleep(DELAY)
+
+def click_pos(x, y):
+    pyautogui.moveTo(x, y, duration=0.2)
+    pyautogui.click()
+    time.sleep(DELAY)
+
+def run():
+    print("3秒后执行，请打开微信主界面")
+    time.sleep(3)
+    # 点搜索框
+    click_pos(SEARCH_X, SEARCH_Y)
+    input_chinese(SEARCH_NAME)
+    time.sleep(DELAY*2)
+    # 点联系人
+    click_pos(USER_X, USER_Y)
+    time.sleep(DELAY*2)
+    # 激活输入框发消息
+    click_pos(INPUT_X, INPUT_Y)
+    input_chinese(SEND_MSG)
+    # 点发送
+    click_pos(SEND_X, SEND_Y)
+    print("发送完毕")
+
+if __name__ == "__main__":
+    run()
+重要使用注意事项
+微信必须提前打开，停留在微信主页面，不要最小化
+分辨率、窗口大小改变后，坐标 / 截图识别会失效，需要重新截图 / 取坐标
+中文依赖pyperclip剪贴板粘贴，不能直接pyautogui.typewrite()
+若操作过快报错，增大代码里DELAY延迟数值
+紧急终止脚本：鼠标快速移到屏幕左上角，pyautogui 会自动中断程序
+风险提醒：自动发送消息请勿用于批量骚扰他人，遵守软件用户协议，仅用于个人办公测试
